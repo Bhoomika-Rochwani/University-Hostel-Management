@@ -6,7 +6,7 @@ CREATE TABLE Students(
     Student_Name VARCHAR(100) NOT NULL,
     Age INT NOT NULL,
     Email VARCHAR(100) Unique NOT NULL,
-    phone_Number INT,
+    phone_Number VARCHAR(20),
     City VARCHAR(100),
     Registration_date DATE DEFAULT (CURRENT_DATE)
 );
@@ -16,9 +16,6 @@ USE Hostel_ManagementDB;
 ALTER TABLE Students
 ADD Application_Status VARCHAR(20) DEFAULT 'Pending';
 
-USE Hostel_ManagementDB;
-ALTER TABLE Students
-MODIFY phone_Number VARCHAR(20);
 
 USE Hostel_ManagementDB;
 CREATE TABLE Rooms (
