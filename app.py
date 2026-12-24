@@ -49,7 +49,6 @@ def update_application_status():
     else:
         print("Student not found")
 
-
 def show_rooms():
     query = """
     SELECT Rooms.RoomID, Rooms.Room_Number,
@@ -84,7 +83,7 @@ def allocate_room():
     student_id = int(input("Enter student ID: "))
 
     query = """
-    SELECT StudentID
+    SELECT StudentID, Application_Status
     FROM Students
     WHERE StudentID = %s
     """
@@ -96,42 +95,49 @@ def allocate_room():
         return
 
     if student[1] != "Approved":
-        print("student not found")
+        print("Application is not approved yet")
         return
+
+    query = """
+    SELECT AllocationID
+    FROM Allocations
+    WHERE StudentID = %s AND Status = 'Active'
+    """
+    cursor.execute(query, (student_id,))
+    old_room = cursor.fetchone()
+
+    if old_room is not None:
+        print("Student already has a room")
     else:
-        query = "SELECT AllocationID FROM Allocations WHERE StudentID = %s AND Status = 'Active'"
-        cursor.execute(query, (student_id,))
-        old_room = cursor.fetchone()
+        room_id = int(input("Enter room ID: "))
 
-        if old_room is not None:
-            print("Student already has a room")
+        query = """
+        SELECT Rooms.Capacity,
+        COUNT(Allocations.AllocationID)
+        FROM Rooms
+        LEFT JOIN Allocations
+        ON Rooms.RoomID = Allocations.RoomID
+        AND Allocations.Status = 'Active'
+        WHERE Rooms.RoomID = %s
+        GROUP BY Rooms.RoomID, Rooms.Capacity
+        """
+
+        cursor.execute(query, (room_id,))
+        room = cursor.fetchone()
+
+        if room is None:
+            print("Room not found")
+        elif room[1] >= room[0]:
+            print("Room is full")
         else:
-            room_id = int(input("Enter room ID: "))
-
             query = """
-            SELECT Rooms.Capacity,
-            COUNT(Allocations.AllocationID)
-            FROM Rooms
-            LEFT JOIN Allocations
-            ON Rooms.RoomID = Allocations.RoomID
-            AND Allocations.Status = 'Active'
-            WHERE Rooms.RoomID = %s
-            GROUP BY Rooms.RoomID, Rooms.Capacity
+            INSERT INTO Allocations (StudentID, RoomID)
+            VALUES (%s, %s)
             """
+            cursor.execute(query, (student_id, room_id))
+            db.commit()
 
-            cursor.execute(query, (room_id,))
-            room = cursor.fetchone()
-
-            if room is None:
-                print("Room not found")
-            elif room[1] >= room[0]:
-                print("Room is full")
-            else:
-                query = "INSERT INTO Allocations (StudentID, RoomID) VALUES (%s, %s)"
-                cursor.execute(query, (student_id, room_id))
-                db.commit()
-
-                print("Room allocated successfully")
+            print("Room allocated successfully")
 
 
 def record_payment():
