@@ -7,7 +7,7 @@ db = mysql.connector.connect(
     host="localhost",
     user="root",
     password="",
-    database="hostel_managementdb"
+    database="Hostel_ManagementDB"
 )
 
 cursor = db.cursor()
