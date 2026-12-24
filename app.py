@@ -87,13 +87,17 @@ def allocate_room():
     SELECT StudentID
     FROM Students
     WHERE StudentID = %s
-    AND Application_Status = 'Approved'
     """
     cursor.execute(query, (student_id,))
     student = cursor.fetchone()
 
     if student is None:
         print("Student not found")
+        return
+
+    if student[1] != "Approved":
+        print("student not found")
+        return
     else:
         query = "SELECT AllocationID FROM Allocations WHERE StudentID = %s AND Status = 'Active'"
         cursor.execute(query, (student_id,))
