@@ -27,6 +27,27 @@ def register_student():
     db.commit()
 
     print("Student registered successfully")
+    
+def update_application_status():
+    student_id = int(input("Enter student ID: "))
+    status = input("Enter status (Approved/Rejected): ").strip().title()
+
+    if status not in ("Approved", "Rejected"):
+        print("Invalid status")
+        return
+
+    query = """
+    UPDATE Students
+    SET Application_Status = %s
+    WHERE StudentID = %s
+    """
+    cursor.execute(query, (status, student_id))
+    db.commit()
+
+    if cursor.rowcount > 0:
+        print("Application status updated successfully")
+    else:
+        print("Student not found")
 
 
 def show_rooms():
@@ -62,7 +83,12 @@ def show_rooms():
 def allocate_room():
     student_id = int(input("Enter student ID: "))
 
-    query = "SELECT StudentID FROM Students WHERE StudentID = %s"
+    query = """
+    SELECT StudentID
+    FROM Students
+    WHERE StudentID = %s
+    AND Application_Status = 'Approved'
+    """
     cursor.execute(query, (student_id,))
     student = cursor.fetchone()
 
@@ -248,8 +274,7 @@ def occupancy_chart():
         plt.title("Hostel Room Occupancy")
         plt.legend()
         plt.show()
-
-
+        
 while True:
     print("\n===== UNIVERSITY HOSTEL MANAGEMENT =====")
     print("1. Register Student")
@@ -259,7 +284,8 @@ while True:
     print("5. Show Payments")
     print("6. Release Room")
     print("7. Occupancy Chart")
-    print("8. Exit")
+    print("8. Update Application Status")
+    print("9. Exit")
 
     choice = input("Enter your choice: ")
 
@@ -278,9 +304,13 @@ while True:
     elif choice == "7":
         occupancy_chart()
     elif choice == "8":
+        update_application_status()
+    elif choice == "9":
         print("Thank you for using Hostel Management System")
         cursor.close()
         db.close()
         break
     else:
         print("Invalid choice")
+
+
