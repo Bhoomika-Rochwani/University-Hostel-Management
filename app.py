@@ -1,6 +1,7 @@
-
 import mysql.connector
 import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
 from datetime import date
 
 db = mysql.connector.connect(
@@ -89,10 +90,10 @@ def allocate_room():
     """
     cursor.execute(query, (student_id,))
     student = cursor.fetchone()
-
     if student is None:
         print("Student not found")
         return
+    print("Student status:", repr(student[1]))
 
     if student[1] != "Approved":
         print("Application is not approved yet")
@@ -244,6 +245,7 @@ def release_room():
         print("Room released successfully")
 
 
+
 def occupancy_chart():
     query = """
     SELECT Room_Category, SUM(Capacity), SUM(Occupied)
@@ -264,26 +266,38 @@ def occupancy_chart():
     cursor.execute(query)
     rooms = cursor.fetchall()
 
-    categories = []
-    occupied = []
-    available = []
-
-    for room in rooms:
-        categories.append(room[0])
-        occupied.append(room[2])
-        available.append(room[1] - room[2])
-
-    if len(categories) == 0:
+    if len(rooms) == 0:
         print("No room data found")
     else:
+        data = pd.DataFrame(
+            rooms,
+            columns=["Category", "Capacity", "Occupied"]
+        )
+
+        categories = data["Category"].tolist()
+        occupied = np.array(data["Occupied"])
+        capacity = np.array(data["Capacity"])
+
+        available = capacity - occupied
+
+        total_occupied = np.sum(occupied)
+        total_available = np.sum(available)
+        average_occupied = np.mean(occupied)
+
+        print("Total Occupied Beds:", total_occupied)
+        print("Total Available Beds:", total_available)
+        print("Average Occupied Beds:", average_occupied)
+
         plt.bar(categories, occupied, label="Occupied Beds")
         plt.bar(categories, available, bottom=occupied,
                 label="Available Beds")
+
         plt.xlabel("Room Category")
         plt.ylabel("Number of Beds")
         plt.title("Hostel Room Occupancy")
         plt.legend()
         plt.show()
+
         
 while True:
     print("\n===== UNIVERSITY HOSTEL MANAGEMENT =====")
