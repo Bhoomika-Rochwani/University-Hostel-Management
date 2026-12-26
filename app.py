@@ -7,7 +7,7 @@ from datetime import date
 from flask import Flask, render_template
 import mysql.connector
 
-app = Flask(__name__)
+app = Flask(__name__, template_folder='Frontend/templates', static_folder='Frontend/templates', static_url_path='')
 @app.route("/")
 def home():
     return  render_template("index.html")
