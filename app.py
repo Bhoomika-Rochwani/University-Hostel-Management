@@ -4,6 +4,28 @@ import numpy as np
 import pandas as pd
 from datetime import date
 
+from flask import Flask, render_template
+import mysql.connector
+
+app = Flask(__name__)
+@app.route("/")
+def home():
+    return  render_template("index.html")
+
+
+@app.route("/rules")
+def rules():
+    return render_template("rules.html")
+
+
+@app.route("/application")
+def application():
+    return render_template("application.html")
+
+
+if __name__ == "__main__":
+    app.run(debug=True)
+
 db = mysql.connector.connect(
     host="localhost",
     user="root",
