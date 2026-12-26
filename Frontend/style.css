@@ -31,10 +31,24 @@ body {
 }
 
 .hero {
-    background-color: #dceaf3;
-    text-align: center;
-    padding: 85px 20px;
+    background:
+        linear-gradient(
+            90deg,
+            rgba(234, 242, 247, 0.96) 0%,
+            rgba(234, 242, 247, 0.85) 48%,
+            rgba(234, 242, 247, 0.25) 100%
+        ),
+        url("image/hostel.png");
+
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+
+    text-align: left;
+    padding: 70px 45px;
+    min-height: 400px;
 }
+
 
 .hero h1 {
     color: #183b56;
@@ -43,9 +57,11 @@ body {
 }
 
 .hero p {
-    font-size: 18px;
+    color: #445563;
+    font-size: 17px;
     margin-top: 15px;
 }
+
 
 .section-heading {
     text-align: center;
