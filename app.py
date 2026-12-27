@@ -52,7 +52,7 @@ db = mysql.connector.connect(
     host="localhost",
     user="root",
     password="V1995@tae",
-    database="Hostel_ManagementDB"
+    database="Hostel_ManagementDB",
     autocommit=True
 )
 
