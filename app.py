@@ -3,11 +3,22 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 from datetime import date
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
 
 from flask import Flask, render_template, request 
 
 
 app = Flask(__name__, template_folder='Frontend/templates', static_folder='Frontend/templates', static_url_path='')
+@app.after_request
+def add_popup(response):
+    if request.method == "POST" and response.status_code == 200:
+        message = response.get_data(as_text=True)
+        if not message.startswith("<"):
+            response.set_data("<script>alert('" + message + "'); window.location.href='" + request.path + "';</script>")
+    return response
+
 @app.route("/")
 def home():
     return  render_template("index.html")
@@ -38,10 +49,16 @@ def application():
         """
         values = (name, age, email, phone, city)
 
-        cursor.execute(query, values)
-        db.commit()
+        cursor.execute("SELECT * FROM Students WHERE Email = %s", (email,))
 
-        return "Application Submitted Successfully!"
+        if cursor.fetchall():
+            message = "Already registered"
+        else:
+            cursor.execute(query, values)
+            db.commit()
+            message = "Successfully registered"
+
+        return "<script>alert('" + message + "'); window.location.href='/application';</script>"
 
     return render_template("application.html")
 
@@ -207,8 +224,8 @@ def payments_page():
         payments=payments,
         show_payments=True
     )
-@app.route("/release-room", methods=["GET", "POST"])
 
+@app.route("/release-room", methods=["GET", "POST"])
 def release_room_page():
     if request.method == "POST":
         allocation_id = request.form["allocation_id"]
@@ -237,47 +254,6 @@ def release_room_page():
         return "Room released successfully!"
 
     return render_template("index.html", show_release=True)
-
-@app.route("/occupancy")
-def occupancy_page():
-    query = """
-    SELECT Rooms.Room_Category,
-    SUM(Rooms.Capacity),
-    COUNT(Allocations.AllocationID)
-    FROM Rooms
-    LEFT JOIN Allocations
-    ON Rooms.RoomID = Allocations.RoomID
-    AND Allocations.Status = 'Active'
-    GROUP BY Rooms.Room_Category
-    """
-
-    cursor.execute(query)
-    rooms = cursor.fetchall()
-
-    if len(rooms) == 0:
-        return "No room data found!"
-
-    categories = [room[0] for room in rooms]
-    occupied = [room[2] for room in rooms]
-    capacity = [room[1] for room in rooms]
-    available = [capacity[i] - occupied[i] for i in range(len(rooms))]
-
-    plt.figure(figsize=(8, 5))
-    plt.bar(categories, occupied, label="Occupied Beds")
-    plt.bar(categories, available, bottom=occupied,
-            label="Available Beds")
-
-    plt.xlabel("Room Category")
-    plt.ylabel("Number of Beds")
-    plt.title("Hostel Room Occupancy")
-    plt.legend()
-    plt.tight_layout()
-
-    plt.savefig("Frontend/templates/occupancy.png")
-    plt.close()
-
-    return render_template("index.html", show_occupancy=True)
-
 
 def register_student():
     name = input("Enter student name: ")
@@ -510,7 +486,7 @@ def release_room():
         print("Room released successfully")
 
 
-
+@app.route("/occupancy")
 def occupancy_chart():
     query = """
     SELECT Room_Category, SUM(Capacity), SUM(Occupied)
@@ -532,7 +508,7 @@ def occupancy_chart():
     rooms = cursor.fetchall()
 
     if len(rooms) == 0:
-        print("No room data found")
+        return "No room data found"
     else:
         data = pd.DataFrame(
             rooms,
@@ -540,8 +516,8 @@ def occupancy_chart():
         )
 
         categories = data["Category"].tolist()
-        occupied = np.array(data["Occupied"])
-        capacity = np.array(data["Capacity"])
+        occupied = np.array(data["Occupied"]).astype(int)
+        capacity = np.array(data["Capacity"]).astype(int)
 
         available = capacity - occupied
 
@@ -561,7 +537,10 @@ def occupancy_chart():
         plt.ylabel("Number of Beds")
         plt.title("Hostel Room Occupancy")
         plt.legend()
-        plt.show()
+        plt.savefig("Frontend/templates/occupancy.png")
+        plt.close()
+
+        return app.send_static_file("occupancy.png")
 
 if __name__ == "__main__":
     print(app.url_map)
