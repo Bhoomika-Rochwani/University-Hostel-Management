@@ -51,7 +51,7 @@ def application():
 db = mysql.connector.connect(
     host="localhost",
     user="root",
-    password="",
+    password="V1995@tae",
     database="Hostel_ManagementDB"
 )
 

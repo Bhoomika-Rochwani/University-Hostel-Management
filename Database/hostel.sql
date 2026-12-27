@@ -25,6 +25,11 @@ CREATE TABLE Rooms (
     Capacity INT NOT NULL,
     Monthly_Fee DECIMAL(10,2) NOT NULL
 );
+use hostel_managementdb;
+INSERT INTO Rooms (Room_Number, Room_Category, Capacity, Monthly_Fee) VALUES
+('101', 'Single', 1, 15000),
+('102', 'Double', 2, 10000),
+('103', 'Triple', 3, 8000);
 USE Hostel_ManagementDB;
 ALTER TABLE Rooms
 ADD CONSTRAINT chk_room_capacity
