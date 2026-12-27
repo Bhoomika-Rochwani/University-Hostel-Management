@@ -53,6 +53,7 @@ db = mysql.connector.connect(
     user="root",
     password="V1995@tae",
     database="Hostel_ManagementDB"
+    autocommit=True
 )
 
 cursor = db.cursor()
