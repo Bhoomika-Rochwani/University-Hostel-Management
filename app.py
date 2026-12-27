@@ -5,7 +5,7 @@ import pandas as pd
 from datetime import date
 
 from flask import Flask, render_template, request 
-import mysql.connector
+
 
 app = Flask(__name__, template_folder='Frontend/templates', static_folder='Frontend/templates', static_url_path='')
 @app.route("/")
@@ -17,6 +17,10 @@ def home():
 def rules():
     return render_template("rules.html")
 
+@app.route("/dashboard")
+def dashboard():
+    return render_template("index.html")
+
 
 @app.route("/application", methods=["GET", "POST"])
 def application():
@@ -27,7 +31,11 @@ def application():
         phone = request.form["phone"]
         city = request.form["city"]
 
-        query = "INSERT INTO Students (Student_Name, Age, Email, phone_Number, City) VALUES (%s, %s, %s, %s, %s)"
+        query = """
+        INSERT INTO Students
+        (Student_Name, Age, Email, phone_Number, City)
+        VALUES (%s, %s, %s, %s, %s)
+        """
         values = (name, age, email, phone, city)
 
         cursor.execute(query, values)
@@ -36,6 +44,8 @@ def application():
         return "Application Submitted Successfully!"
 
     return render_template("application.html")
+
+   
 
 
 db = mysql.connector.connect(
@@ -46,6 +56,226 @@ db = mysql.connector.connect(
 )
 
 cursor = db.cursor()
+@app.route("/applications", methods=["GET", "POST"])
+def applications():
+    if request.method == "POST":
+        student_id = request.form["student_id"]
+        status = request.form["status"]
+
+        query = """
+        UPDATE Students
+        SET Application_Status = %s
+        WHERE StudentID = %s
+        """
+
+        cursor.execute(query, (status, student_id))
+        db.commit()
+
+        if cursor.rowcount > 0:
+            return "Application status updated successfully!"
+
+        return "Student not found!"
+
+    return render_template("index.html", show_status=True)
+
+@app.route("/allocate", methods=["GET", "POST"])
+def allocate_page():
+    if request.method == "POST":
+        student_id = int(request.form["student_id"])
+        room_id = int(request.form["room_id"])
+
+        cursor.execute(
+            "SELECT Application_Status FROM Students WHERE StudentID = %s",
+            (student_id,)
+        )
+        student = cursor.fetchone()
+
+        if student is None:
+            return "Student not found!"
+
+        if student[0] != "Approved":
+            return "Application is not approved!"
+
+        cursor.execute(
+            "SELECT Capacity FROM Rooms WHERE RoomID = %s",
+            (room_id,)
+        )
+        room = cursor.fetchone()
+
+        if room is None:
+            return "Room not found!"
+
+        cursor.execute(
+            """SELECT COUNT(*) FROM Allocations
+            WHERE RoomID = %s AND Status = 'Active'""",
+            (room_id,)
+        )
+        occupied = cursor.fetchone()[0]
+
+        if occupied >= room[0]:
+            return "Room is full!"
+
+        cursor.execute(
+            """SELECT AllocationID FROM Allocations
+            WHERE StudentID = %s AND Status = 'Active'""",
+            (student_id,)
+        )
+
+        if cursor.fetchone() is not None:
+            return "Student already has a room!"
+
+        cursor.execute(
+            "INSERT INTO Allocations (StudentID, RoomID) VALUES (%s, %s)",
+            (student_id, room_id)
+        )
+        db.commit()
+
+        return "Room allocated successfully!"
+
+    return render_template("index.html", show_allocate=True)
+
+@app.route("/record-payment", methods=["GET", "POST"])
+def payment_page():
+    if request.method == "POST":
+        student_id = request.form["student_id"]
+
+        cursor.execute(
+            """SELECT AllocationID FROM Allocations
+            WHERE StudentID = %s AND Status = 'Active'""",
+            (student_id,)
+        )
+        allocation = cursor.fetchone()
+
+        if allocation is None:
+            return "No active room found for this student!"
+
+        amount = float(request.form["amount"])
+        month = request.form["month"]
+        due_date = request.form["due_date"]
+        status = request.form["status"]
+
+        if amount <= 0:
+            return "Amount must be greater than zero!"
+
+        payment_date = date.today() if status == "Paid" else None
+
+        query = """
+        INSERT INTO Payments
+        (StudentID, AllocationID, Amount, Payment_Date,
+        Due_Date, Payment_Month, Payment_Status)
+        VALUES (%s, %s, %s, %s, %s, %s, %s)
+        """
+
+        values = (
+            student_id, allocation[0], amount,
+            payment_date, due_date, month, status
+        )
+
+        cursor.execute(query, values)
+        db.commit()
+
+        return "Payment recorded successfully!"
+
+    return render_template("index.html", show_payment=True)
+
+@app.route("/rooms")
+def rooms_page():
+    cursor.execute("SELECT * FROM Rooms")
+    rooms = cursor.fetchall()
+    print("Room records:", rooms)
+
+    return render_template("index.html", rooms=rooms, show_rooms= True)
+
+
+@app.route("/payments")
+def payments_page():
+    cursor.execute("""
+        SELECT Students.Student_Name, Payments.Amount,
+               Payments.Payment_Month, Payments.Due_Date,
+               Payments.Payment_Date, Payments.Payment_Status
+        FROM Payments
+        INNER JOIN Students
+        ON Payments.StudentID = Students.StudentID
+        ORDER BY Payments.Due_Date
+    """)
+
+    payments = cursor.fetchall()
+
+    return render_template(
+        "index.html",
+        payments=payments,
+        show_payments=True
+    )
+@app.route("/release-room", methods=["GET", "POST"])
+
+def release_room_page():
+    if request.method == "POST":
+        allocation_id = request.form["allocation_id"]
+
+        cursor.execute(
+            """SELECT AllocationID FROM Allocations
+            WHERE AllocationID = %s AND Status = 'Active'""",
+            (allocation_id,)
+        )
+
+        allocation = cursor.fetchone()
+
+        if allocation is None:
+            return "Active allocation not found!"
+
+        cursor.execute(
+            """UPDATE Allocations
+            SET Status = 'Released',
+            Leaving_Date = CURRENT_DATE
+            WHERE AllocationID = %s""",
+            (allocation_id,)
+        )
+
+        db.commit()
+
+        return "Room released successfully!"
+
+    return render_template("index.html", show_release=True)
+
+@app.route("/occupancy")
+def occupancy_page():
+    query = """
+    SELECT Rooms.Room_Category,
+    SUM(Rooms.Capacity),
+    COUNT(Allocations.AllocationID)
+    FROM Rooms
+    LEFT JOIN Allocations
+    ON Rooms.RoomID = Allocations.RoomID
+    AND Allocations.Status = 'Active'
+    GROUP BY Rooms.Room_Category
+    """
+
+    cursor.execute(query)
+    rooms = cursor.fetchall()
+
+    if len(rooms) == 0:
+        return "No room data found!"
+
+    categories = [room[0] for room in rooms]
+    occupied = [room[2] for room in rooms]
+    capacity = [room[1] for room in rooms]
+    available = [capacity[i] - occupied[i] for i in range(len(rooms))]
+
+    plt.figure(figsize=(8, 5))
+    plt.bar(categories, occupied, label="Occupied Beds")
+    plt.bar(categories, available, bottom=occupied,
+            label="Available Beds")
+
+    plt.xlabel("Room Category")
+    plt.ylabel("Number of Beds")
+    plt.title("Hostel Room Occupancy")
+    plt.legend()
+    plt.tight_layout()
+
+    plt.savefig("Frontend/templates/occupancy.png")
+    plt.close()
+
+    return render_template("index.html", show_occupancy=True)
 
 
 def register_student():
@@ -332,6 +562,6 @@ def occupancy_chart():
         plt.legend()
         plt.show()
 
-        
-app.run() 
-
+if __name__ == "__main__":
+    print(app.url_map)
+    app.run(debug=True)
