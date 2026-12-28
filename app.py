@@ -542,6 +542,39 @@ def occupancy_chart():
 
         return app.send_static_file("occupancy.png")
 
+def terminal_menu():
+    while True:
+        print("\n===== HOSTEL MANAGEMENT SYSTEM =====")
+        print("1. Register Student")
+        print("2. Update Application Status")
+        print("3. Show Rooms")
+        print("4. Allocate Room")
+        print("5. Record Payment")
+        print("6. Show Payments")
+        print("7. Release Room")
+        print("8. Exit")
+
+        choice = input("Enter your choice: ")
+
+        if choice == "1":
+            register_student()
+        elif choice == "2":
+            update_application_status()
+        elif choice == "3":
+            show_rooms()
+        elif choice == "4":
+            allocate_room()
+        elif choice == "5":
+            record_payment()
+        elif choice == "6":
+            show_payments()
+        elif choice == "7":
+            release_room()
+        elif choice == "8":
+            break
+        else:
+            print("Invalid choice!")
+
 if __name__ == "__main__":
-    print(app.url_map)
-    app.run(debug=True)
+    terminal_menu()
+
