@@ -262,34 +262,27 @@ def register_student():
     phone = input("Enter phone number: ")
     city = input("Enter city: ")
 
-    query = "INSERT INTO Students (Student_Name, Age, Email, phone_Number, City) VALUES (%s, %s, %s, %s, %s)"
+    cursor.execute(
+        "SELECT * FROM Students WHERE Email = %s",
+        (email,)
+    )
+
+    if cursor.fetchone():
+        print("Student is already registered!")
+        return
+
+    query = """
+    INSERT INTO Students
+    (Student_Name, Age, Email, phone_Number, City)
+    VALUES (%s, %s, %s, %s, %s)
+    """
+
     values = (name, age, email, phone, city)
 
     cursor.execute(query, values)
     db.commit()
 
-    print("Student registered successfully")
-    
-def update_application_status():
-    student_id = int(input("Enter student ID: "))
-    status = input("Enter status (Approved/Rejected): ").strip().title()
-
-    if status not in ("Approved", "Rejected"):
-        print("Invalid status")
-        return
-
-    query = """
-    UPDATE Students
-    SET Application_Status = %s
-    WHERE StudentID = %s
-    """
-    cursor.execute(query, (status, student_id))
-    db.commit()
-
-    if cursor.rowcount > 0:
-        print("Application status updated successfully")
-    else:
-        print("Student not found")
+    print("Student registered successfully!")
 
 def show_rooms():
     query = """
@@ -485,6 +478,27 @@ def release_room():
 
         print("Room released successfully")
 
+def update_application_status():
+    student_id = int(input("Enter student ID: "))
+    status = input("Enter status (Approved/Rejected): ").strip().title()
+
+    if status not in ("Approved", "Rejected"):
+        print("Invalid status")
+        return
+
+    query = """
+    UPDATE Students
+    SET Application_Status = %s
+    WHERE StudentID = %s
+    """
+
+    cursor.execute(query, (status, student_id))
+    db.commit()
+
+    if cursor.rowcount > 0:
+        print("Application status updated successfully")
+    else:
+        print("Student not found")
 
 @app.route("/occupancy")
 def occupancy_chart():
@@ -558,23 +572,42 @@ def terminal_menu():
 
         if choice == "1":
             register_student()
+
         elif choice == "2":
             update_application_status()
+
         elif choice == "3":
             show_rooms()
+
         elif choice == "4":
             allocate_room()
+
         elif choice == "5":
             record_payment()
+
         elif choice == "6":
             show_payments()
+
         elif choice == "7":
             release_room()
+
         elif choice == "8":
+            print("Thank you for using Hostel Management System!")
             break
+
         else:
-            print("Invalid choice!")
+            print("Invalid choice! Try again.")
 
 if __name__ == "__main__":
+    import threading
+
+    website_thread = threading.Thread(
+        target=lambda: app.run(debug=False, use_reloader=False)
+    )
+
+    website_thread.daemon = True
+    website_thread.start()
+
     terminal_menu()
+
 
